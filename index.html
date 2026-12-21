@@ -55,7 +55,7 @@ button.primary { background:var(--accent); color:var(--on); border-color:var(--a
     <div id="manual" hidden><label for="manualText">Kopioi käsin</label><textarea id="manualText" readonly></textarea></div>
     <small id="localNote" class="no-print" hidden>Paikallinen HTML-tiedosto ei ole vastaanottajalle avautuva verkkolinkki. Siksi tässä tilassa jaetaan tai kopioidaan virtuaaliviivakoodi. Julkaise tiedosto verkkosivulle, niin linkkijako toimii.</small>
   </section>
-  <footer class="foot no-print"><p>Viite 1232 on tekninen oletus, ei laskuttajan antama viite. Käytä työkalua vain, kun saaja hyväksyy tämän viitteen; muussa tapauksessa syötä oikea viite tai viesti pankissa. Tarkista maksutiedot ja saajan nimi ennen hyväksymistä.</p><p>Tiedot käsitellään selaimessa. Jaettava verkkolinkki sisältää tilinumeron ja summan linkin #-osan jälkeen. <a href="https://www.finanssiala.fi/wp-content/uploads/2021/03/Pankkiviivakoodi-opas.pdf" target="_blank" rel="noopener noreferrer">Pankkiviivakoodin määrittely</a>.</p></footer>
+  <footer class="foot no-print"><p>Viite 1232 on tekninen oletus, ei laskuttajan antama viite. Käytä työkalua vain, kun saaja hyväksyy tämän viitteen; muussa tapauksessa syötä oikea viite tai viesti pankissa. Tarkista maksutiedot ja saajan nimi ennen hyväksymistä.</p><p>Tiedot käsitellään selaimessa. Jaettava verkkolinkki sisältää tilinumeron ja summan linkin #-osan jälkeen. Jaa vain haluamillesi henkilöille. <a href="https://www.finanssiala.fi/wp-content/uploads/2021/03/Pankkiviivakoodi-opas.pdf" target="_blank" rel="noopener noreferrer">Pankkiviivakoodin määrittely</a>.</p></footer>
 </main>
 <noscript><p>Työkalu tarvitsee JavaScriptin. Avaa tiedosto JavaScriptiä tukevassa selaimessa.</p></noscript>
 <script>
@@ -120,7 +120,7 @@ function shareUrl(data) {
   url.hash=params.toString(); return url.href;
 }
 function loadFragment() {
-  const p=new URLSearchParams(location.hash.slice(1)); ibanInput.value=p.get('iban')||''; amountInput.value=p.get('summa')||''; refresh();
+  const p=new URLSearchParams(location.hash.slice(1)); const iban=normalizeIban(p.get('iban')||''); ibanInput.value=(iban.match(/.{1,4}/g)||[]).join(' '); amountInput.value=p.get('summa')||''; refresh();
 }
 async function copyText(text, success) {
   $('manual').hidden=true;
