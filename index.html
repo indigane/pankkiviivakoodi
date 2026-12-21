@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>Pankkiviivakoodi</title>
+<style>
+:root { color-scheme:light dark; --bg:#f1f5f4; --panel:#fff; --ink:#142b29; --muted:#526563; --line:#c8d6d3; --accent:#176b59; --on:#fff; --error:#a12828; }
+@media (prefers-color-scheme:dark) { :root { --bg:#14201f; --panel:#1d2c2a; --ink:#ecf5f1; --muted:#b4c8c2; --line:#49615b; --accent:#91e0c3; --on:#12382d; --error:#ffb5ad; } }
+* { box-sizing:border-box; } body { margin:0; font:16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,sans-serif; background:var(--bg); color:var(--ink); }
+main { max-width:650px; margin:auto; padding:clamp(16px,4vw,36px); }
+h1 { font-size:clamp(25px,6vw,36px); letter-spacing:-.04em; line-height:1.15; margin:12px 0 8px; } h2 { font-size:18px; margin:0 0 12px; } p { margin:0 0 12px; } .muted, small { color:var(--muted); } small { display:block; font-size:13px; }
+.panel { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:clamp(14px,4vw,24px); margin:18px 0; }
+label { font-weight:650; display:block; margin:0 0 6px; } label span { font-weight:400; color:var(--muted); font-size:14px; }
+input { width:100%; min-height:50px; border:1px solid var(--line); border-radius:9px; background:var(--panel); color:var(--ink); padding:12px; font:inherit; font-size:16px; }
+input[aria-invalid=true] { border-color:var(--error); } input:focus-visible, button:focus-visible, a:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+.field + .field { margin-top:17px; } .error { color:var(--error); font-size:14px; margin:5px 0 0; } .amount-wrap { display:flex; gap:9px; align-items:center; }
+button { min-height:48px; border-radius:9px; padding:10px 14px; font:600 16px/1.25 system-ui,sans-serif; cursor:pointer; color:var(--ink); border:1px solid var(--line); background:var(--panel); }
+button.primary { background:var(--accent); color:var(--on); border-color:var(--accent); } button:disabled { opacity:.5; cursor:default; }
+.actions { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr)); gap:9px; margin-top:16px; }
+.barcode { background:white; border-radius:8px; padding:8px 0; overflow:hidden; margin:14px 0; } .barcode svg { display:block; width:100%; height:auto; }
+.summary { display:grid; grid-template-columns:auto 1fr; gap:3px 14px; margin:0; font-size:14px; } .summary dt { color:var(--muted); } .summary dd { margin:0; font-weight:600; overflow-wrap:anywhere; }
+.code { font:15px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace; color:var(--ink); overflow-wrap:anywhere; user-select:all; background:var(--bg); padding:10px; border-radius:8px; margin:6px 0 0; }
+.status { font-size:14px; color:var(--muted); margin:10px 0 0; min-height:1.4em; } .foot { font-size:13px; color:var(--muted); } a { color:var(--accent); } [hidden] { display:none !important; }
+#manual { margin-top:10px; } #manualText { width:100%; min-height:88px; font:16px monospace; color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:8px; }
+@media (max-width:380px) { .summary { grid-template-columns:1fr; gap:0; } .summary dd { margin-bottom:5px; } }
+@media print { :root { color-scheme:light; --bg:#fff; --panel:#fff; --ink:#000; --muted:#333; --line:#ddd; } main { max-width:none; padding:0; } .panel { border:0; padding:0; } .barcode { width:145mm; max-width:100%; margin:8mm auto; padding:0 13.7mm; } .no-print, .actions, .status, #manual { display:none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Pankkiviivakoodi</h1><p class="muted">Muodosta maksukoodi tilinumerosta ja halutessasi summasta.</p></header>
+  <section class="panel no-print" aria-label="Maksutiedot">
+    <div class="field">
+      <label for="iban">Tilinumero (IBAN)</label>
+      <input id="iban" type="text" placeholder="FI00 0000 0000 0000 00" required autocapitalize="characters" autocomplete="off" spellcheck="false" aria-describedby="ibanHint ibanError">
+      <small id="ibanHint">Suomalainen FI-alkuinen IBAN, välilyönneillä tai ilman.</small><p class="error" id="ibanError" hidden></p>
+    </div>
+    <div class="field">
+      <label for="amount">Summa <span>– vapaaehtoinen</span></label>
+      <div class="amount-wrap"><input id="amount" type="text" inputmode="decimal" placeholder="0,00" autocomplete="off" aria-describedby="amountHint amountError"><span aria-hidden="true">€</span></div>
+      <small id="amountHint">Tyhjä tai 0 = maksaja valitsee summan.</small><p class="error" id="amountError" hidden></p>
+    </div>
+  </section>
+  <section id="result" class="panel" hidden aria-label="Valmis pankkiviivakoodi">
+    <h2>Maksukoodi</h2>
+    <dl class="summary"><dt>Tilinumero</dt><dd id="outIban"></dd><dt>Summa</dt><dd id="outAmount"></dd><dt>Oletusviite</dt><dd>1232</dd><dt>Eräpäivä</dt><dd>Ei määritetty</dd></dl>
+    <div class="barcode"><svg id="barcode" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pankkiviivakoodi, Code 128 C" shape-rendering="crispEdges"></svg></div>
+    <small class="no-print">Skannaa toiselta näytöltä. Tarvittaessa käännä näyttö vaakatasoon.</small>
+    <div style="margin-top:15px"><label for="virtual">Virtuaaliviivakoodi</label><div id="virtual" class="code" tabindex="0" role="textbox" aria-readonly="true" aria-label="Virtuaaliviivakoodi"></div></div>
+    <div class="actions no-print"><button id="copyCode" type="button">Kopioi virtuaaliviivakoodi</button><button id="share" class="primary" type="button">Jaa linkki</button></div>
+    <p id="status" class="status no-print" role="status" aria-live="polite"></p>
+    <div id="manual" hidden><label for="manualText">Kopioi käsin</label><textarea id="manualText" readonly></textarea></div>
+    <small id="localNote" class="no-print" hidden>Paikallinen HTML-tiedosto ei ole vastaanottajalle avautuva verkkolinkki. Siksi tässä tilassa jaetaan tai kopioidaan virtuaaliviivakoodi. Julkaise tiedosto verkkosivulle, niin linkkijako toimii.</small>
+  </section>
+  <footer class="foot no-print"><p>Viite 1232 on tekninen oletus, ei laskuttajan antama viite. Käytä työkalua vain, kun saaja hyväksyy tämän viitteen; muussa tapauksessa syötä oikea viite tai viesti pankissa. Tarkista maksutiedot ja saajan nimi ennen hyväksymistä.</p><p>Tiedot käsitellään selaimessa. Jaettava verkkolinkki sisältää tilinumeron ja summan linkin #-osan jälkeen. <a href="https://www.finanssiala.fi/wp-content/uploads/2021/03/Pankkiviivakoodi-opas.pdf" target="_blank" rel="noopener noreferrer">Pankkiviivakoodin määrittely</a>.</p></footer>
+</main>
+<noscript><p>Työkalu tarvitsee JavaScriptin. Avaa tiedosto JavaScriptiä tukevassa selaimessa.</p></noscript>
+<script>
+'use strict';
+// ISO Code 128 symbol widths, values 0..106 (last = STOP).
+const PATTERNS = ('212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 114131 311141 411131 211412 211214 211232 2331112').split(' ');
+const DEFAULT_REFERENCE = '1232';
+function normalizeIban(raw) { return raw.replace(/\s/g,'').toUpperCase(); }
+function isValidIban(iban) {
+  if (!/^FI\d{16}$/.test(iban) || /^FI\d{2}0{14}$/.test(iban)) return false;
+  let remainder = 0;
+  for (const digit of iban.slice(4) + '1518' + iban.slice(2,4)) remainder = (remainder*10 + Number(digit)) % 97;
+  return remainder === 1;
+}
+function parseAmount(raw) {
+  const s = raw.trim().replace(/\s/g,'');
+  if (!s) return {cents:0, blank:true};
+  if (!/^\d{1,6}(?:[,.]\d{1,2})?$/.test(s)) throw Error('Anna summa euroina, enintään 999 999,99 ja kaksi desimaalia.');
+  const [euros, fraction=''] = s.replace(',','.').split('.');
+  return {cents:Number(euros)*100 + Number(fraction.padEnd(2,'0')), blank:false};
+}
+function makeCode(iban, cents, reference=DEFAULT_REFERENCE, due='000000') {
+  return '4' + iban.slice(2) + String(cents).padStart(8,'0') + '000' + reference.padStart(20,'0') + due;
+}
+function code128Values(code) {
+  if (!/^\d{54}$/.test(code)) throw Error('Virheellinen pankkiviivakoodi');
+  const pairs = code.match(/../g).map(Number);
+  const check = (105 + pairs.reduce((sum,n,i)=>sum+n*(i+1),0)) % 103;
+  return [105,...pairs,check,106];
+}
+function drawBarcode(svg, code) {
+  const ns = 'http://www.w3.org/2000/svg', quiet=20, height=40;
+  let x=quiet, path='';
+  for (const value of code128Values(code)) {
+    [...PATTERNS[value]].forEach((w,i)=>{ const n=Number(w); if (i%2===0) path+=`M${x} 0h${n}v${height}h-${n}Z`; x+=n; });
+  }
+  svg.setAttribute('viewBox',`0 0 ${x+quiet} ${height}`);
+  const bg=document.createElementNS(ns,'rect'); bg.setAttribute('width',x+quiet); bg.setAttribute('height',height); bg.setAttribute('fill','#fff');
+  const bars=document.createElementNS(ns,'path'); bars.setAttribute('d',path); bars.setAttribute('fill','#000'); svg.replaceChildren(bg,bars);
+}
+const $=id=>document.getElementById(id);
+const ibanInput=$('iban'), amountInput=$('amount'), result=$('result'), status=$('status'), share=$('share');
+const webLink=/^https?:$/.test(location.protocol), canShare=typeof navigator.share==='function';
+const money=new Intl.NumberFormat('fi-FI',{style:'currency',currency:'EUR'});
+let current=null;
+function error(input, id, msg) { $(id).textContent=msg; $(id).hidden=!msg; input.setAttribute('aria-invalid',String(!!msg)); }
+function refresh() {
+  const iban=normalizeIban(ibanInput.value); let amount=null, msg='';
+  const ibanMsg=iban && !isValidIban(iban) ? 'Tarkista FI-tilinumero ja sen tarkiste (18 merkkiä).' : '';
+  try { amount=parseAmount(amountInput.value); } catch(e) { msg=e.message; }
+  error(ibanInput,'ibanError',ibanMsg); error(amountInput,'amountError',msg);
+  status.textContent=''; $('manual').hidden=true;
+  if (!isValidIban(iban) || !amount) { current=null; result.hidden=true; $('virtual').textContent=''; $('barcode').replaceChildren(); return; }
+  const code=makeCode(iban,amount.cents); current={iban,...amount,code};
+  $('outIban').textContent=iban.match(/.{1,4}/g).join(' ');
+  $('outAmount').textContent=amount.cents ? money.format(amount.cents/100) : 'Maksaja valitsee';
+  $('virtual').textContent=code; drawBarcode($('barcode'),code); result.hidden=false;
+}
+function shareUrl(data) {
+  const url=new URL(location.href); const params=new URLSearchParams(); params.set('iban',data.iban);
+  if (!data.blank) params.set('summa',`${Math.floor(data.cents/100)}.${String(data.cents%100).padStart(2,'0')}`);
+  url.hash=params.toString(); return url.href;
+}
+function loadFragment() {
+  const p=new URLSearchParams(location.hash.slice(1)); ibanInput.value=p.get('iban')||''; amountInput.value=p.get('summa')||''; refresh();
+}
+async function copyText(text, success) {
+  $('manual').hidden=true;
+  try { if (!navigator.clipboard || !navigator.clipboard.writeText) throw Error(); await navigator.clipboard.writeText(text); status.textContent=success; return; } catch (_) {}
+  const manual=$('manualText'); $('manual').hidden=false; manual.value=text; manual.focus(); manual.select(); manual.setSelectionRange(0,manual.value.length);
+  try { if (document.execCommand('copy')) { $('manual').hidden=true; status.textContent=success; return; } } catch (_) {}
+  status.textContent='Automaattinen kopiointi ei onnistunut. Kopioi valittu teksti käsin.';
+}
+$('copyCode').addEventListener('click',()=>{ if(current) copyText(current.code,'Virtuaaliviivakoodi kopioitu.'); });
+share.textContent=webLink ? (canShare?'Jaa linkki':'Kopioi linkki') : (canShare?'Jaa virtuaaliviivakoodi':'Kopioi maksutiedot');
+$('localNote').hidden=webLink;
+// Avoid duplicate copy buttons in local browsers without a share API.
+if (!webLink && !canShare) share.hidden=true;
+share.addEventListener('click',async()=>{
+  if (!current) return;
+  const text=webLink?shareUrl(current):current.code;
+  const payload=webLink?{url:text}:{text};
+  if (canShare) {
+    try { if (!navigator.canShare || navigator.canShare(payload)) { await navigator.share(payload); status.textContent='Jaettu.'; return; } }
+    catch(e) { if (e.name==='AbortError') return; }
+  }
+  await copyText(text,webLink?'Linkki kopioitu.':'Virtuaaliviivakoodi kopioitu.');
+});
+ibanInput.addEventListener('input',refresh); amountInput.addEventListener('input',refresh);
+ibanInput.addEventListener('blur',()=>{ const v=normalizeIban(ibanInput.value); if (isValidIban(v)) ibanInput.value=v.match(/.{1,4}/g).join(' '); });
+window.addEventListener('hashchange',loadFragment); loadFragment();
+</script>
+</body>
+</html>
